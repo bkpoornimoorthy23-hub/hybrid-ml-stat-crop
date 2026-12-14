@@ -334,3 +334,46 @@ for i,l in enumerate("abc"): panel_letter(axs[i], l, dx=-0.25 if i==0 else (-0.3
 # 3. b: forward-in-time within-region R² (skill against each region's mean over the training years) per test year, weather + soil vs + NDVI + FPAR; lines join the same year; bar = mean of all years; values below -0.3 (wheat 2024) drawn as open triangles at -0.3.
 # 4. c: gain in within-country R² from adding NDVI + FPAR, per country with at least 1,000 records, from leave-region-out out-of-fold predictions.
 fig.savefig("Figure_9.png"); f_ = render_check(fig, final_width_in=7.2, min_pt=7); print({k:v for k,v in f_.items() if v}); plt.close(fig)
+
+# ---- Sensitivity check: CY-Bench NDVI/FPAR gains with the 2,212 zero-yield region-years removed
+import os, numpy as np, pandas as pd, time
+from scipy import stats
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import make_pipeline
+from sklearn.model_selection import GroupKFold
+from xgboost import XGBRegressor
+t0=time.time()
+cb = pd.read_csv(WORK+"/.cache/cybench/cybench_season_features.csv", low_memory=False)
+print("zero-yield rows:", (cb["yield"]==0).groupby(cb.crop).sum().to_dict(), "| by country (top):", cb[cb["yield"]==0].groupby(["crop","country"]).size().sort_values(ascending=False).head(6).to_dict())
+WEATHER = ["tavg_mean","tmax_mean","tmax_days_gt30","prec_total","rad_mean","cwb_total","et0_total"]
+SOIL = ["awc","bulk_density","drainage_class","ssm_mean","rsm_mean","year"]
+FS = {"Weather + soil": WEATHER+SOIL, "+ NDVI + FPAR": WEATHER+SOIL+["ndvi_mean","ndvi_max","ndvi_p90","fpar_mean","fpar_max"]}
+def model(num):
+    ct = ColumnTransformer([("c", OneHotEncoder(handle_unknown="ignore", sparse_output=False), ["country"]), ("n","passthrough", num)])
+    return make_pipeline(ct, XGBRegressor(n_estimators=300, learning_rate=0.1, max_depth=6, subsample=0.8, colsample_bytree=0.8, n_jobs=2, random_state=42, tree_method="hist"))
+def r2b(y,p,b): return 1-np.sum((y-p)**2)/np.sum((y-b)**2)
+rows=[]
+for crop in ["maize","wheat"]:
+    d = cb[(cb.crop==crop)&(cb["yield"]>0)].reset_index(drop=True); y = d["yield"].values
+    yrs = sorted(d.year.unique()); ty = yrs[-8:]
+    schemes = {"Leave-region-out": list(GroupKFold(5, shuffle=True, random_state=42).split(d, y, d.adm_id)),
+               "Leave-year-out": list(GroupKFold(5, shuffle=True, random_state=42).split(d, y, d.year)),
+               "Forward (expanding)": [(np.where(d.year<Y)[0], np.where(d.year==Y)[0]) for Y in ty]}
+    for sch, sp in schemes.items():
+        for fsn, num in FS.items():
+            for k,(tr,te) in enumerate(sp):
+                p = model(num).fit(d.loc[tr,["country"]+num], y[tr]).predict(d.loc[te,["country"]+num])
+                bc = d.loc[te,"country"].map(d.loc[tr].groupby("country")["yield"].mean()).fillna(y[tr].mean()).values
+                br = d.loc[te,"adm_id"].map(d.loc[tr].groupby("adm_id")["yield"].mean()); br = br.fillna(pd.Series(bc,index=br.index)).values
+                rows.append(dict(crop=crop, scheme=sch, feature_set=fsn, fold=k, n_train=len(tr), n_test=len(te), R2_within_country=r2b(y[te],p,bc), R2_within_region=(r2b(y[te],p,br) if sch!="Leave-region-out" else np.nan)))
+        print(crop, sch, round(time.time()-t0), "s", flush=True)
+M = pd.DataFrame(rows); M.to_csv("cyb2_nozero_fold_metrics.csv", index=False)
+T=[]
+for (crop,sch), s in M.groupby(["crop","scheme"]):
+    for met in ["R2_within_country","R2_within_region"]:
+        if sch=="Leave-region-out" and met=="R2_within_region": continue
+        w = s.pivot(index="fold", columns="feature_set", values=met); dd = (w["+ NDVI + FPAR"]-w["Weather + soil"]).values; k=len(dd)
+        t = dd.mean()/np.sqrt((1/k + s.n_test.mean()/s.n_train.mean())*dd.var(ddof=1))
+        T.append(dict(crop=crop, scheme=sch, metric=met, base=w["Weather + soil"].mean(), with_sat=w["+ NDVI + FPAR"].mean(), gain=dd.mean(), p=2*stats.t.sf(abs(t),k-1), folds_improved=f"{(dd>0).sum()}/{k}"))
+T = pd.DataFrame(T); T.to_csv("cyb2_nozero_tests.csv", index=False); pd.set_option("display.width",200); print(T.round(4).to_string())
