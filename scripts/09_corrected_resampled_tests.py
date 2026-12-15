@@ -70,3 +70,28 @@ for sch in ["Random 5-fold x2","Leave-country-out 5-fold x2"]:
     add("FAO", f"models (Full, {sch})", "R2_within_crop", w, list(combinations(sorted(w.columns),2)), 0.25)
 CT = pd.DataFrame(R); CT.to_csv("corrected_tests_study1_2.csv", index=False)
 print(CT[CT.study.astype(str).isin(["1 (ablation)","2 (ablation)","FAO"])].round(4).drop(columns=["note","test_to_train"]).to_string())
+
+# ---- Review round: FAO leave-country-out tests without country indicators, within-crop correlations, forward-in-time sign tests
+from sklearn.model_selection import GroupKFold
+from scipy import stats
+V = pd.read_csv("val_fao_cv_fold_metrics.csv")
+fd = pd.read_pickle(WORK+"/.cache/ext/fao_model.pkl")
+r_lco = np.mean([len(te)/len(tr) for rs in [42, 7] for tr, te in GroupKFold(n_splits=5, shuffle=True, random_state=rs).split(fd, groups=fd.Area)])
+def ct_lco(a, b, k=10):
+    d = np.asarray(a)-np.asarray(b); t = d.mean()/np.sqrt((1/k+r_lco)*d.var(ddof=1)); p = 2*stats.t.sf(abs(t), k-1); return d.mean(), t, p, int((d>0).sum())
+sch = "Leave-country-out 5-fold x2"; out = []
+for m in ["RF", "XGBoost", "NeuralNet(MLP)"]:
+    w = V[(V.scheme==sch)&(V.model==m)].pivot(index="fold", columns="feature_set", values="R2_within_crop")
+    for a, b in [("Crop + climate + inputs","Crop only"), ("Crop + climate + inputs","Crop + country"), ("Full","Crop + climate + inputs")]:
+        g, t, p, n = ct_lco(w[a], w[b]); out.append(dict(model=m, comparison=f"{a} vs {b}", mean_gain=g, corrected_t=t, df=9, p=p, p_bonf3=min(1, 3*p), folds_improved=f"{n}/10"))
+w = V[(V.scheme==sch)&(V.feature_set=="Crop + climate + inputs")].pivot(index="fold", columns="model", values="R2_within_crop")
+for a, b in [("RF","NeuralNet(MLP)"), ("XGBoost","NeuralNet(MLP)"), ("RF","XGBoost")]:
+    g, t, p, n = ct_lco(w[a], w[b]); out.append(dict(model="Crop + climate + inputs", comparison=f"{a} vs {b}", mean_gain=g, corrected_t=t, df=9, p=p, p_bonf3=min(1, 3*p), folds_improved=f"{n}/10"))
+pd.DataFrame(out).to_csv("val_lco_climate_tests.csv", index=False); print(pd.DataFrame(out).round(4).to_string())
+# within-crop Spearman correlations with crop-centred log yield (Section 4.1)
+d = pd.read_csv(DATA+"/modern_agriculture_ai_crop_production_cleaned.csv"); d = d[d.flag_yield_outlier_z4!=1]
+ly = np.log(d.yield_ton_per_ha); lyc = ly-ly.groupby(d.crop).transform("mean")
+for c in ["ai_adoption_score","climate_stress_index","iot_sensor_density_per_ha","mechanization_index","water_use_m3_per_ha"]:
+    print(c, round(stats.spearmanr(d[c], lyc)[0], 3))
+# two-sided sign tests across the eight forward-in-time test years (maize 8/8, wheat 5/8 years improved)
+print("sign test maize 8/8:", stats.binomtest(8, 8).pvalue, " wheat 5/8:", round(stats.binomtest(5, 8).pvalue, 3))
