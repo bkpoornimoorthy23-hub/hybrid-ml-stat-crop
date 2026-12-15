@@ -44,6 +44,26 @@ The full run takes from tens of minutes to a few hours on a laptop. The CY-Bench
 
 Tested versions: Python 3.13, scikit-learn 1.9.1, XGBoost 3.4.1, SHAP 0.54.1, SciPy 1.18.1, statsmodels 0.15.0, scikit-posthocs 0.19.0, pandas 3.0.5. Random seeds are fixed in each script.
 
+## Calibrated model-comparison tests and test-gated feature selection (TG-FS)
+
+Code for the companion manuscript *"Separating Transferable Signal from Region Labels in Crop-Yield Machine Learning: Calibrated Model-Comparison Tests and a Test-Gated Feature-Selection Algorithm"*.
+
+| Script | Manuscript section |
+|---|---|
+| `scripts/tgfs.py` | 3.3–3.5: region-level gains, the max-statistic sign-flip test, TG-FS and the three comparison selection rules |
+| `scripts/11_sim_test_calibration.py` | 3.6, 4.1: false alarms and power of five fold-level tests (Table 1, Figure 2) |
+| `scripts/12_sim_region_test.py` | 3.6, 4.2: region-level paired test vs fold-level tests (Table 2) |
+| `scripts/13_sim_tgfs.py` | 3.6, 4.3: selection rules in simulation with planted noise, fake labels and a real effect (Table 3, Figure 3) |
+| `scripts/14_real_tgfs.py` | 3.7, 4.4: selection rules on CY-Bench maize and wheat and on FAO data with negative controls (Table 4, Figure 4) |
+| `scripts/15_tgfs_summaries_and_figures.py` | Summary tables and Figures 1–4 |
+| `scripts/run_tgfs_study.sh` | The runs in order, with the replicate counts used |
+
+These scripts run on their own (not through `run_all.py`) and write to `outputs/tgfs_study/`. They need the CY-Bench feature table from `00_build_cybench_season_features.py`, the cleaned farm records from `00_clean_kaggle_data.py` (farm-record cells only) and, for the FAO data, the `fao_model.pkl` file written by `07_fao_validation.py`. All models are XGBoost with 100 trees, maximum depth 4 and learning rate 0.1; seeds are fixed in each script.
+
+```bash
+bash scripts/run_tgfs_study.sh
+```
+
 ## Licence
 
 Code: MIT (see `LICENSE`). Data remain under their own licences listed above.
