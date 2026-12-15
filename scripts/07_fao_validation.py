@@ -122,7 +122,7 @@ panel_letter(axs[0],"a"); panel_letter(axs[1],"b",dx=-0.45); fig.tight_layout()
 # 3. b: TreeSHAP on an XGBoost model with crop, temperature, rainfall, log pesticide use and year (no country), fitted to all records; 3,000-record sample.
 fig.savefig("Figure_8.png"); f_ = render_check(fig, final_width_in=7.2, min_pt=7); print({k:v for k,v in f_.items() if v}, Image.open("Figure_8.png").size[0]/400); plt.close(fig)
 
-# ---- Move the Figure 8 legend off the data
+# ---- Final Figure 8: legend off the data; panel b labels pesticide as the national total
 apply_figure_style(sizes=(9,8,7)); rng = np.random.default_rng(2)
 fig, axs = plt.subplots(1,2, figsize=(7.2,3.2), gridspec_kw=dict(width_ratios=[1.6,1]))
 ax=axs[0]
@@ -136,12 +136,12 @@ ax.axhline(0,color="#999999",lw=0.6,ls="--"); ax.set_xticks(range(4)); ax.set_xt
 ax.set_ylabel("Within-crop R² (log yield)"); ax.set_title("Random folds overstate skill on new countries")
 ax.legend(loc="center left", frameon=False, handletextpad=0.2, fontsize=7, bbox_to_anchor=(0.0,0.5)); ax.margins(y=0.06)
 ax=axs[1]; imp = pd.read_csv("val_shap_importance.csv", index_col=0).iloc[:,0]; impd = imp.drop("Item").sort_values()
-ax.barh([{"log_pest":"Pesticide (log)","temp":"Temperature","rain":"Rainfall","Year":"Year"}[i_] for i_ in impd.index], impd.values, color="#8C8C8C", height=0.6)
+ax.barh([{"log_pest":"National pesticide\ntotal (log t)","temp":"Temperature","rain":"Rainfall","Year":"Year"}[i_] for i_ in impd.index], impd.values, color="#8C8C8C", height=0.6)
 ax.set_xlabel("Mean |SHAP| (log yield)"); ax.set_title("Drivers without country"); ax.margins(x=0.05)
 ax.text(0.98,0.04,f"Crop (not shown): {imp['Item']:.2f}",transform=ax.transAxes,ha="right",fontsize=7,color="#444444")
-panel_letter(axs[0],"a"); panel_letter(axs[1],"b",dx=-0.45); fig.tight_layout()
+panel_letter(axs[0],"a"); panel_letter(axs[1],"b",dx=-0.55); fig.tight_layout()
 # Methods:
 # 1. Real FAO/World Bank data: 13,130 country–crop–year records (101 countries, 10 crops, 1990–2013) after merging duplicate temperature rows.
 # 2. a: within-crop R² of Random Forest on log yield; points = 10 test folds of random 5-fold ×2 or leave-country-out 5-fold ×2 (countries never shared between training and test); bar = mean; open diamond = single temporal hold-out (train 1990–2008, test 2009–2013).
-# 3. b: TreeSHAP on an XGBoost model with crop, temperature, rainfall, log pesticide use and year (no country), fitted to all records; 3,000-record sample.
+# 3. b: TreeSHAP on an XGBoost model with crop, temperature, rainfall, log national pesticide use (country total, the same for every crop in a country-year) and year (no country), fitted to all records; 3,000-record sample.
 fig.savefig("Figure_8.png"); f_ = render_check(fig, final_width_in=7.2, min_pt=7); print({k:v for k,v in f_.items() if v}); plt.close(fig)
