@@ -56,9 +56,15 @@ Code for the companion manuscript *"Separating Transferable Signal from Region L
 | `scripts/13_sim_tgfs.py` | 3.6, 4.3: selection rules in simulation with planted noise, fake labels and a real effect (Table 3, Figure 3) |
 | `scripts/14_real_tgfs.py` | 3.7, 4.4: selection rules on CY-Bench maize and wheat and on FAO data with negative controls (Table 4, Figure 4) |
 | `scripts/15_tgfs_summaries_and_figures.py` | Summary tables and Figures 1–4 |
+| `scripts/16_sim_synthetic.py` | 3.7, 4.5: synthetic grouped data with known truth and a global null (Table 5, Figure 4) |
+| `scripts/17_real_tgfs_repeated.py` | 3.8, 4.6: ten repeated samples of the real data (Table 6, Figure 5) |
+| `scripts/18_sim_calibration_sensitivity.py` | 3.6, 4.2: calibration with 100 or 1,000 regions, 10-fold CV, Random Forest and wheat (Table 2) |
+| `scripts/19_size_adjusted_power_and_variance.py` | 4.1: size-adjusted power and the variance check (Supplementary Tables S2–S3) |
+| `scripts/20_revision_summaries.py` | Summary tables of scripts 13 (ablations), 16, 17 and 18 |
+| `scripts/21_revision_figures.py` | Figures 3–5 of the revised manuscript |
 | `scripts/run_tgfs_study.sh` | The runs in order, with the replicate counts used |
 
-These scripts run on their own (not through `run_all.py`) and write to `outputs/tgfs_study/`. They need the CY-Bench feature table from `00_build_cybench_season_features.py`, the cleaned farm records from `00_clean_kaggle_data.py` (farm-record cells only) and, for the FAO data, the `fao_model.pkl` file written by `07_fao_validation.py`. All models are XGBoost with 100 trees, maximum depth 4 and learning rate 0.1; seeds are fixed in each script.
+These scripts run on their own (not through `run_all.py`) and write to `outputs/tgfs_study/`. `tgfs.py` also contains three ablations of TG-FS (`tgfs_fold`, `tgfs_nomax`, `tgfs_eqw`) and stability selection (`stability_selection`, `run_method("stabsel", ...)`). Script 11 now seeds each replicate deterministically (CRC32 of cell, effect size and replicate); the replicates reported in Table 1 were seeded with Python's per-process randomised string hash, so a rerun gives statistically equivalent but not identical numbers. They need the CY-Bench feature table from `00_build_cybench_season_features.py`, the cleaned farm records from `00_clean_kaggle_data.py` (farm-record cells only) and, for the FAO data, the `fao_model.pkl` file written by `07_fao_validation.py`. All models are XGBoost with 100 trees, maximum depth 4 and learning rate 0.1; seeds are fixed in each script.
 
 ```bash
 bash scripts/run_tgfs_study.sh
