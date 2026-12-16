@@ -14,7 +14,7 @@ paired fold differences of 5-fold CV repeated twice (naive paired t, Wilcoxon si
 resampled t of Nadeau and Bengio) and, except in C_label, a separate 5x2 two-fold CV (Alpaydin's combined F-test).
 Results are appended per replicate to sim_<cell>[_<beta>].csv; a rerun skips replicates already saved.
 """
-import os, sys, time, numpy as np, pandas as pd
+import os, sys, time, zlib, numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from config import DATA, WORK
 OUTDIR = os.path.join(HERE, "..", "outputs", "tgfs_study", "sim"); os.makedirs(OUTDIR, exist_ok=True); os.chdir(OUTDIR)
@@ -84,7 +84,7 @@ done = set(pd.read_csv(OUT).rep) if os.path.exists(OUT) else set()
 t0 = time.time(); nd = 0
 for rep in range(REPS):
     if rep in done: continue
-    rng = np.random.default_rng(hash((CELL, round(BETA, 6), rep)) % 2**32)
+    rng = np.random.default_rng(zlib.crc32(f"{CELL}|{BETA:g}|{rep}".encode()))  # deterministic (was Python hash(), randomised per process)
     rows = []
     if CELL.startswith("K"):
         s = rng.choice(len(KX), N, replace=False); X = KX.iloc[s].reset_index(drop=True); y = KY[s].copy()

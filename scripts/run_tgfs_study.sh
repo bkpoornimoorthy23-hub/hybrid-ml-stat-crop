@@ -27,3 +27,21 @@ for d in maize wheat fao; do python scripts/14_real_tgfs.py $d; done
 
 # Summary tables and Figures 1-4
 python scripts/15_tgfs_summaries_and_figures.py
+
+# ---- Revision: ablations, stability selection, synthetic data, repeated real data, calibration sensitivity
+# Ablations and stability selection on the same 40 semi-synthetic replicates (Table 4, Figure 3)
+OUT=tgfs_sim_abl.csv python scripts/13_sim_tgfs.py 0:40 tgfs_fold,tgfs_nomax,tgfs_eqw,stabsel
+# Synthetic grouped data with known truth and a global null (Table 5, Figure 4)
+python scripts/16_sim_synthetic.py signal 0:40
+python scripts/16_sim_synthetic.py null 0:40
+# Ten repeated samples of the real data (Table 6, Figure 5); repeat 0 is the single run of scripts/14
+for d in fao maize wheat; do python scripts/17_real_tgfs_repeated.py $d 0:10; done
+# Calibration sensitivity (Table 2, Supplementary Tables S3-S4)
+for v in reg100 reg1000 k10 rf wheat; do
+  python scripts/18_sim_calibration_sensitivity.py $v null 200
+  python scripts/18_sim_calibration_sensitivity.py $v power 150
+done
+# Size-adjusted power and variance check (Supplementary Tables S2-S3), summaries and Figures 3-5
+python scripts/19_size_adjusted_power_and_variance.py
+python scripts/20_revision_summaries.py
+python scripts/21_revision_figures.py

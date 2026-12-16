@@ -15,7 +15,7 @@ import os, sys, time, json, numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from config import DATA, WORK
 OUTDIR = os.path.join(HERE, "..", "outputs", "tgfs_study", "tgfs_sim"); os.makedirs(OUTDIR, exist_ok=True); os.chdir(OUTDIR)
-from tgfs import select, holdout_r2
+from tgfs import run_method, holdout_r2
 
 R0, R1 = (int(v) for v in sys.argv[1].split(":")) if ":" in sys.argv[1] else (0, int(sys.argv[1]))
 METHODS = (sys.argv[2] if len(sys.argv) > 2 else "tgfs_t,score_random,score_blocked,se_blocked").split(",")
@@ -52,7 +52,7 @@ for rep in range(R0, R1):
     for m in METHODS:
         if (rep, m) in done: continue
         t0 = time.time()
-        S, log = select(Xtr, ytr, gtr, cands, base_cols=base, method=m, seed=rep)
+        S, log = run_method(m, Xtr, ytr, gtr, cands, base_cols=base, seed=rep)
         cols = base + [k for s in S for k in cands[s]]
         r2 = holdout_r2(X, y, cols, tr, te)
         row = dict(rep=rep, method=m, n_selected=len(S), selected="|".join(S), holdout_r2=r2,
